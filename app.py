@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 import sqlite3
 import os
@@ -71,5 +71,9 @@ def delete_todo(todo_id):
     db.close()
     return jsonify({'message': '删除成功'})
 
+
+@app.route('/')
+def index():
+    return send_from_directory('.', 'index.html')
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
