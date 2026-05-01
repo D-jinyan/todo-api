@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>我的待办清单</title>
+    <style>
+        body { font-family: Arial; margin: 40px; }
+        .todo { margin: 10px 0; }
+        .completed { text-decoration: line-through; color: gray; }
+        input, button { margin: 5px; padding: 5px; }
+    </style>
+</head>
+<body>
+    <h1>📝 待办事项</h1>
+    <input type="text" id="newTodo" placeholder="写一个新任务">
+    <input type="date" id="dueDate">
+    <button onclick="addTodo()">添加</button>
+    <div id="todoList"></div>
+
+    <script>
+        async function loadTodos() {
+            const res = await fetch('http://127.0.0.1:5000/todos');
+            const todos = await res.json();
+            const container = document.getElementById('todoList');
+            container.innerHTML = '';
+            todos.forEach(todo => {
+                const div = document.createElement('div');
+                div.className = 'todo';
+                div.innerHTML = `
+                    <input type="checkbox" ${todo.completed ? 'checked' : ''} 
+                           onchange="toggleTodo(${todo.id}, this.checked)">
+                    <span class="${todo.completed ? 'completed' : ''}">${escapeHtml(todo.title)}</span>
+                    <span style="font-size:12px; color:gray; margin-left:10px;">截止: ${todo.due_date || '无'}</span>
+                    <button onclick="deleteTodo(${todo.id})">删除</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        async function addTodo() {
+            const titleInput = document.getElementById('newTodo');
+            const title = titleInput.value.trim();
+            if (!title) return;
+            const dueDate = document.getElementById('dueDate').value;
+            await fetch('http://127.0.0.1:5000/todos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: title, due_date: dueDate })
+            });
+            titleInput.value = '';
+            document.getElementById('dueDate').value = '';
+            loadTodos();
+        }
+
+        async function toggleTodo(id, completed) {
+            await fetch(`http://127.0.0.1:5000/todos/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ completed })
+            });
+            loadTodos();
+        }
+
+        async function deleteTodo(id) {
+            await fetch(`http://127.0.0.1:5000/todos/${id}`, { method: 'DELETE' });
+            loadTodos();
+        }
+
+        // 简单的防XSS
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        loadTodos();
+    </script>
+</body>
+</html>
